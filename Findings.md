@@ -1,0 +1,88 @@
+# Findings
+
+What was learned on the hardware and on the machine that neither the
+vendor's documents nor the Ubuntu installer say. Each item names the page
+that has the detail and the command that shows it.
+
+## The board on the USB bus
+
+- The board declares no channel positions, so the kernel driver labels the
+  eight channels with its fallback names FL FR FC LFE RL RR FLC FRC. The
+  names say nothing about which capsule is which. [[Microphone array]],
+  section What Linux sees.
+- The board reports a 12000 Hz capture rate that the vendor does not list,
+  next to 11025, 16000, 32000, 44100 and 48000 Hz.
+- The ALSA card id is `SPK` and does not change; the card index changes
+  between boots. `hw:SPK` is the stable address.
+- The board is the clock master: both endpoints are asynchronous and the
+  host follows through implicit feedback. A read-only control, "miniDSP
+  Internal Clock Validity", reads on.
+- "Mic Capture Volume" runs from 0 to 127 per channel, mapping to -127 dB to
+  0 dB; 127 is the value found on the board.
+- In DSP mode the HID interface sends a six-byte message: 0x06, 0x36, a
+  voice flag, the angle in two bytes, and the microphone position 1 to 6.
+
+## The DFU interface
+
+- The board lists its USB configuration twice, both with value 1 and the
+  same interfaces. `dfu-util` counts the board twice and refuses to act on
+  it. [[Microphone array]], section The DFU interface.
+- The standard DFU detach request followed by a bus reset does not put the
+  board into DFU mode. The board stops answering control requests and, after
+  a port reset, stops enumerating, until it is unplugged and plugged in
+  again.
+- XMOS's own class requests to the DFU interface work: 0xF2 reboots the board
+  into DFU mode, 0xF3 reboots it back. Between them a plain DFU 1.1 download
+  in 64-byte blocks writes the image. The firmware client in the repository
+  does this and never sends the detach request. [[Tools]], section board-dsp
+  and board-raw.
+
+## The capsules
+
+- The vendor's drawings place the headers and the USB port, not the
+  capsules. Measured on the board: one capsule at the centre and six on a
+  circle of radius 43.5 mm, one every 60 degrees, none at twelve o'clock
+  when the USB socket is at six. [[Microphone array]], section Capsule
+  positions.
+- Which USB channel carries which capsule is not documented. The order in
+  the table is the owner's; a tap on each capsule while recording confirms
+  it, and the spare PDM port's channel is the one that carries no signal.
+  The tap test on this board is not done.
+- The scale from digital full scale to sound pressure is not known. The
+  capsule datasheet gives the sensitivity of the capsule; the gain the XMOS
+  applies before the USB samples is not published.
+
+## Ubuntu Server on the mini PC
+
+- The kernel's `snd-usb-audio` binds the board with nothing installed. What
+  the minimal install lacks is `alsa-utils` for `arecord`, and the account's
+  membership of the `audio` group, which the installer does not give.
+  [[Mini PC]], step The board.
+- The installer offers a root logical volume smaller than the disk;
+  `lvextend -l +100%FREE` and `resize2fs` grow it to the whole disk.
+  [[Mini PC]], step Ubuntu.
+- Keeping IPv6 off the machine takes four places: the netplan keys
+  `link-local: [ipv4]` and `accept-ra: false` on each interface, a sysctl
+  file, `AddressFamily inet` for the ssh server, and four settings in
+  `avahi-daemon.conf` so that the name is announced with an IPv4 record
+  only. [[Mini PC]], step IPv4 only.
+- `avahi-daemon` brings `libnss-mdns` with it, so the machine resolves
+  `.local` names itself.
+
+## The tools
+
+- A script checked out on Windows with `core.autocrlf=true` gets CRLF line
+  endings and does not start on the mini PC: `cannot execute: required file
+  not found`, from the `\r` after `#!/bin/bash`. `.gitattributes` forces LF
+  on the files that run there. [[Tools]], section Line endings.
+- WinSCP does not read ssh configuration files and wants keys in its own
+  `.ppk` format, so the file browser for Windows carries the address itself
+  and converts the key on its first run. [[Tools]], section files.
+- A WiFi connect that moves the machine to another LAN ends the ssh session
+  behind the menu, because the laptop is no longer on the machine's LAN. A
+  switch between two networks of the same LAN keeps the address and the
+  session. [[Tools]], section wifi.
+- The netplan file that holds the WiFi networks is rewritten by the WiFi
+  tool with PyYAML, which netplan already depends on, and is checked with
+  `netplan generate` before it is applied; a file that fails the check is
+  put back as it was.
