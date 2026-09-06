@@ -18,9 +18,6 @@ different machines with different needs (root, netplan, `wpa_cli`, `pyusb`
 on the mini PC; only `ssh` and `scp` on the laptop) and because one copy of
 each serves both the `.sh` and the `.ps1` wrapper.
 
-All of them need the computer's ssh key authorised on the machine, which the
-key tool does once ([[Mini PC]], step Access).
-
 ## ssh_config
 
     ssh -F tools/minipc/ssh_config minipc
