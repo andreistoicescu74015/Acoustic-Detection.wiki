@@ -57,7 +57,8 @@ noise reduction, automatic gain, echo cancellation) into one mono signal at
 also exposes a HID interface, bound by the kernel as `hidraw0`, that reports
 voice activity and direction of arrival in a six-byte message: 0x06, 0x36, a
 voice flag, the angle in two bytes, and the microphone position the sound
-came from, 1 to 6 as numbered in the manual's diagram.
+came from, 1 to 6 in the vendor's numbering; the manual refers to a diagram
+of that numbering that it does not contain.
 
 ## What Linux sees
 
@@ -94,8 +95,8 @@ In DSP mode:
 
 - Vendor 0x2752, product 0x001c, device release 1.14. Five interfaces: audio
   control, playback, capture, device firmware update, and HID.
-- Capture: 2 channels, S16_LE, 48 kHz only. Playback: 2 channels, 24 or 16
-  bit, 48 kHz.
+- Capture: 2 channels, S16_LE, 48 kHz only, where the manual says 24 bit.
+  Playback: 2 channels, 24 or 16 bit, 48 kHz.
 - The ALSA card id is `SpkUAC20`.
 
 ## The DFU interface

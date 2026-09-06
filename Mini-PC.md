@@ -26,7 +26,8 @@ and `lsusb`.
 | USB | one xHCI controller (USB 3.0) and two EHCI controllers (USB 2.0) |
 | Audio on board | Intel HDA with an ALC3234 codec, and HDMI audio, both unused |
 
-The UMA-8 sits on the xHCI controller and appears as `usb 3-6`.
+The UMA-8 sits on the xHCI controller and, in the port it is plugged into,
+appears as `usb 3-6`.
 
 ## 0. The computer that runs the tools
 
@@ -57,8 +58,9 @@ installed from a USB stick with these answers (kept by the installer in
   locale `en_US.UTF-8`, US keyboard;
 - kernel `linux-generic`, GRUB for UEFI with the Secure Boot shim;
 - the OpenSSH server, password logins allowed, no authorised keys;
-- the wired port `enp2s0` by DHCP and no WiFi; `wpasupplicant` is installed
-  by the installer because it finds the wireless card;
+- the wired port `enp2s0` by DHCP and no WiFi, which the installer writes to
+  `/etc/netplan/50-cloud-init.yaml`; `wpasupplicant` is installed by the
+  installer because it finds the wireless card;
 - security updates applied automatically by `unattended-upgrades`;
 - storage: 1 GiB EFI, 2 GiB `/boot`, LVM with one root volume over the rest
   of the disk (the installer offers a smaller volume; `lvextend -l +100%FREE`
@@ -74,11 +76,12 @@ list is the baseline; every later step adds to it.
 
 ## 2. WiFi
 
-Netplan with the `networkd` renderer, the default on Ubuntu Server. One file
-per purpose under `/etc/netplan/`, mode 600 because it holds the network
-passwords. `wlp3s0` and `enp2s0` are this machine's interface names, read
-with `ip -br link`; another machine names them by its own slots, and the
-WiFi tool finds the wireless one by itself.
+Netplan with the `networkd` renderer, the default on Ubuntu Server. Three
+files under `/etc/netplan/`, all mode 600 because one holds the network
+passwords: the installer's `50-cloud-init.yaml`, which sets `enp2s0` to DHCP
+and nothing else, and the two below. `wlp3s0` and `enp2s0` are this
+machine's interface names, read with `ip -br link`; another machine names
+them by its own slots, and the WiFi tool finds the wireless one by itself.
 
 `/etc/netplan/90-wifi.yaml`:
 
@@ -102,8 +105,8 @@ one it sees. `optional: true` keeps boot from waiting for the link.
 when plugged in, takes over. `link-local: [ipv4]` and `accept-ra: false` keep
 IPv6 off the link (step IPv4 only).
 
-`/etc/netplan/91-cable.yaml` marks the wired port optional for the same
-reason:
+`/etc/netplan/91-cable.yaml` completes the installer's entry for the wired
+port: optional, for the same reason, and IPv4 only:
 
     network:
       version: 2
@@ -135,16 +138,21 @@ machine, besides the two netplan keys above:
     printf 'net.ipv6.conf.all.disable_ipv6 = 1\nnet.ipv6.conf.default.disable_ipv6 = 1\n' | sudo tee /etc/sysctl.d/99-ipv4-only.conf
     printf 'AddressFamily inet\n' | sudo tee /etc/ssh/sshd_config.d/10-ipv4.conf
 
-and in `/etc/avahi/avahi-daemon.conf` (step The name):
+and in `/etc/avahi/avahi-daemon.conf` (step The name), two keys in its
+`[server]` section and two in `[publish]`:
 
+    [server]
     use-ipv4=yes
     use-ipv6=no
+
+    [publish]
     publish-aaaa-on-ipv4=no
     publish-a-on-ipv6=no
 
-After a reboot `ip -6 addr` shows no address and `ss -tln` shows only
-`0.0.0.0` listeners. On the laptop, `tools/minipc/ssh_config` carries
-`AddressFamily inet`, and the board page binds IPv4.
+After a reboot `ip -6 addr` shows no address, and every listener in
+`ss -tln` is on `0.0.0.0` or on a loopback address, none on `[::]`. On the
+laptop, `tools/minipc/ssh_config` carries `AddressFamily inet`, and the board
+page binds IPv4.
 
 ## 4. The name
 

@@ -31,8 +31,8 @@ the capability to bind port 80, restarting on failure.
 | `/opt/board/board.py` | the server, a copy of `web/board.py` |
 | `/etc/systemd/system/board.service` | the unit, a copy of `web/board.service` |
 
-`systemctl status board` shows it running; `journalctl -u board` its log,
-which stays empty because the page does not log requests.
+`systemctl status board` shows it running; `journalctl -u board` shows only
+systemd's start and stop lines, because the page does not log requests.
 
 ## Install
 
