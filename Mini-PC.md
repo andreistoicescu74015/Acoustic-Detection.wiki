@@ -1,7 +1,8 @@
 # Mini PC
 
-A Dell OptiPlex 3020M running Ubuntu Server 24.04, with the UMA-8 in one of
-its USB ports. It is the machine the project's software runs on. This page
+A Dell OptiPlex 3020M running Ubuntu Server 24.04, with the two UMA-8
+boards in two of its USB ports. It is the machine the project's software
+runs on. This page
 says what the machine is and how it is set up from zero, in the order the
 steps are done; every fact comes with the command that shows it on the
 machine. Commands run on the mini PC unless marked as run from the laptop.
@@ -26,15 +27,19 @@ and `lsusb`.
 | USB | one xHCI controller (USB 3.0) and two EHCI controllers (USB 2.0) |
 | Audio on board | Intel HDA with an ALC3234 codec, and HDMI audio, both unused |
 
-The UMA-8 sits on the xHCI controller and, in the port it is plugged into,
-appears as `usb 3-6`.
+The two UMA-8 boards sit on the xHCI controller, at `usb 3-4` and
+`usb 3-6`: the kernel names a device after its bus and its socket, and the
+boards stay in these sockets, so those two names are how the tools and the
+site tell the boards apart, the boards having no serial number. `ls
+/sys/bus/usb/devices/` lists them and `cat /sys/bus/usb/devices/3-4/product`
+names the firmware of the board there.
 
 ## 0. The computer that runs the tools
 
 Any computer with git, an OpenSSH client (`ssh`, `scp`, `ssh-keygen`; part
 of Windows 10 and later, macOS and Linux) and either PowerShell or a POSIX
 shell. WinSCP is needed only for `tools/minipc/files.ps1`. The repository is
-cloned as it is; the tools are run from its root ([[Tools]]).
+cloned as it is; the tools are run from its root.
 
 The vendor material is not in git. The firmware tools need miniDSP's two
 images, `micArray_vf_raw_v1.3_up.bin` and `micArray_vf_spk_v1.4_up.bin`,
@@ -124,11 +129,11 @@ Apply and check:
     networkctl status wlp3s0
 
 The machine then has an address by DHCP from the network it is on, read with
-`ip -br addr` and `ip route`. The WiFi tool ([[Tools]], section wifi) does
-the same from the laptop: its menu shows the network in use and the networks
-in range, connects to one after asking for its password, and forgets one;
-`connect` and `forget` edit this file and apply it. The wireless card is an
-Intel Wireless 7260; its driver ships with the kernel.
+`ip -br addr` and `ip route`. `tools/minipc/wifi.sh` does the same from the
+laptop: its menu shows the network in use and the networks in range,
+connects to one after asking for its password, and forgets one; `connect`
+and `forget` edit this file and apply it. The wireless card is an Intel
+Wireless 7260; its driver ships with the kernel.
 
 ## 3. IPv4 only
 
@@ -203,11 +208,12 @@ or `ssh -F tools/minipc/ssh_config minipc` open the machine.
 
 ## 6. The board
 
-The UMA-8 needs nothing installed: the kernel's `snd-usb-audio` binds it as
-soon as it is plugged in, and `arecord -l` lists it as card `SPK`,
-"micArray RAW SPK", one capture device ([[Microphone array]] for everything
-it reports). Recording as a normal user needs `alsa-utils` for `arecord` and
-membership of the `audio` group, which the installer does not give:
+The UMA-8 boards need nothing installed: the kernel's `snd-usb-audio` binds
+each as soon as it is plugged in, and `arecord -l` lists them as cards `SPK`
+and `SPK_1`, "micArray RAW SPK", one capture device each ([[Microphone array]]
+for everything a board reports, and for which card is which board).
+Recording as a normal user needs `alsa-utils` for `arecord` and membership
+of the `audio` group, which the installer does not give:
 
     sudo apt install alsa-utils
     sudo usermod -aG audio andrei
@@ -217,16 +223,21 @@ The group takes effect at the next login. Check:
     arecord -l
     arecord -D hw:SPK -d 1 -f S32_LE -c 8 -r 48000 /tmp/test.wav
 
-## 7. The board page
+## 7. The board site
 
-Two files copied from the laptop and a systemd service enabled, as
-[[Board page]] gives them. Afterwards `http://minipc.local/` answers from any
-machine on the same network, and `ss -tln` shows port 80 next to port 22.
+`python3-numpy` for the site's arithmetic, then the seven files of `web/`
+copied from the laptop into `/opt/board` and its systemd unit enabled, as
+[[Board site]] gives them:
+
+    sudo apt install python3-numpy
+
+Afterwards `http://minipc.local/` answers from any machine on the same
+network, and `ss -tln` shows port 80 next to port 22.
 
 ## 8. The board's firmware
 
-The project uses RAW mode, in which the board reports every capsule as a
-separate channel. The board ships in DSP mode. The firmware is written from
+The project uses RAW mode, in which a board reports every capsule as a
+separate channel. A board ships in DSP mode. The firmware is written from
 the laptop with the board plugged into the mini PC, which needs `python3-usb`:
 
     sudo apt install python3-usb
@@ -235,6 +246,9 @@ From the laptop:
 
     tools/minipc/board-raw.sh              RAW mode, the project's mode
     tools/minipc/board-dsp.sh              DSP mode
+
+With two boards on the bus the tool lists them and asks which one; the port
+of the board, `3-4` or `3-6`, may be given as an argument instead.
 
 The vendor's own way, with the board plugged into a Windows machine: install
 the UAC2 driver from the `drivers/` folder
@@ -247,18 +261,21 @@ wait for the completion message.
 From the laptop:
 
     tools/minipc/console.sh 'hostname; ip -br addr; ip -6 addr; id; ss -tln; arecord -l'
-    curl http://minipc.local/
+    curl -s http://minipc.local/api/live | head -c 200
 
 Expected: hostname `minipc`, an IPv4 address on `wlp3s0` and no IPv6
 address, `audio` among the groups, ports 22 and 80 listening on `0.0.0.0`,
-the board listed as card `SPK`, and the page's sentence.
+the boards listed as cards `SPK` and `SPK_1`, and the site's answer, one
+object per board, each with its `port` and `"running":true`.
 
 ## Beyond the installer's baseline
 
 Read with `apt-mark showmanual` and `dpkg-query -W`. Installed by the steps
 above: `avahi-daemon` with `libnss-mdns` for the name, `alsa-utils` for
-recording, `python3-usb` for the firmware client, and the board page in
-`/opt/board` with `/etc/systemd/system/board.service`. Added configuration:
+recording and for the site's `arecord` and `amixer`, `python3-usb` for the
+firmware client, `python3-numpy` for the site, and the board site in `/opt/board` with
+`/etc/systemd/system/board.service` and its settings in
+`/var/lib/private/board`. Added configuration:
 `/etc/netplan/90-wifi.yaml` and `91-cable.yaml`, `/etc/avahi/avahi-daemon.conf`
 set to IPv4, `/etc/sysctl.d/99-ipv4-only.conf`,
 `/etc/ssh/sshd_config.d/10-ipv4.conf`, the account's `audio` membership, and

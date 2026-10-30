@@ -4,7 +4,7 @@
 - [[Microphone array]]
 - [[Mini PC]]
 - [[Tools]]
-- [[Board page]]
+- [[Board site]]
 - [[Findings]]
 - [[Repository]]
 - [[Glossary]]

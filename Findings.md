@@ -12,13 +12,26 @@ that has the detail and the command that shows it.
   section What Linux sees.
 - The board reports a 12000 Hz capture rate that the vendor does not list,
   next to 11025, 16000, 32000, 44100 and 48000 Hz.
-- The ALSA card id is `SPK` and does not change; the card index changes
-  between boots. `hw:SPK` is the stable address.
+- The boards report no serial number (`iSerial 0`), so two boards are told
+  apart only by the USB port each sits on, which the kernel names after the
+  bus and the socket, `3-4` and `3-6` on the mini PC. ALSA names the cards
+  of two RAW boards `SPK` and `SPK_1` in the order it bound them, which can
+  change at a boot, so a board's card is found under its port:
+  `ls /sys/bus/usb/devices/3-4/3-4:1.0/sound/`. [[Microphone array]],
+  section What the board reports.
+- The samples use all 32 bits of S32_LE, the low byte is not zero, though
+  the board declares 24 significant bits, so full scale is 2^31. The driver
+  accepts no other channel count than eight (`arecord -c 7` answers
+  "Channels count non available"), and channel 8, the spare port, reads
+  exactly zero.
 - The board is the clock master: both endpoints are asynchronous and the
   host follows through implicit feedback. A read-only control, "miniDSP
   Internal Clock Validity", reads on.
-- "Mic Capture Volume" runs from 0 to 127 per channel, mapping to -127 dB to
-  0 dB; 127 is the value found on the board.
+- "Mic Capture Volume" runs from 0 to 127 per channel and for the master,
+  mapping to -127 dB to 0 dB; 127 is the value found on the board. The
+  volumes act inside the board, attenuation only: 100 on one channel lowers
+  it by 27 dB, 100 on the master lowers every channel by 29 dB, about 1 dB a
+  step. A capture switch off makes its channel exactly zero.
 - In DSP mode the HID interface sends a six-byte message: 0x06, 0x36, a
   voice flag, the angle in two bytes, and the microphone position 1 to 6.
 
@@ -44,13 +57,34 @@ that has the detail and the command that shows it.
   circle of radius 43.5 mm, one every 60 degrees, none at twelve o'clock
   when the USB socket is at six. [[Microphone array]], section Capsule
   positions.
-- Which USB channel carries which capsule is not documented. The order in
-  the table is the owner's; a tap on each capsule while recording confirms
-  it, and the spare PDM port's channel is the one that carries no signal.
-  The tap test on this board is not done.
-- The scale from digital full scale to sound pressure is not known. The
-  capsule datasheet gives the sensitivity of the capsule; the gain the XMOS
-  applies before the USB samples is not published.
+- Which USB channel carries which capsule is not documented. A tap on each
+  capsule confirmed it on both boards: USB channels 1 to 7 carry mic0 to
+  mic6, the centre first and then the ring, and the spare PDM port's
+  channel 8 is the one that carries no signal.
+- The scale from digital full scale to sound pressure has one unknown. The
+  capsule datasheet gives -29 dBFS for a 94 dB SPL tone, so nominally
+  dB SPL = dBFS + 123; the gain the XMOS applies before the USB samples is
+  not published, and the vendor's own forum leaves it unanswered. The board
+  site uses the nominal scale with an offset of zero until a sound level
+  meter measures it. [[Microphone array]], section From digital full scale
+  to sound pressure.
+
+## Measuring on the mini PC
+
+- A sound card serves one program at a time: while the board site captures
+  a board, `arecord` on that board fails with the device busy. The site
+  turns one board's capture off on request and keeps reading and writing
+  its controls, which use a separate part of the driver. [[Board site]].
+- The A weighting applied bin by bin to the spectrum of one 50 ms block
+  reads a 50 Hz hum about 5 dB high and a rumble about 3 dB high, because
+  the block's leakage spreads low tones into the bins the curve favours.
+  Applied as a filter through the transform of the last 85 ms, it stays
+  within 0.1 dB of a reference from 25 Hz up. [[Board site]], section The
+  figures.
+- The mini PC's processor idles at a low clock between the 50 ms blocks, so
+  the work done at each block costs about three times what a busy
+  benchmark measures; the service's share is measured on the running
+  service, not with a loop. [[Board site]], section Verified.
 
 ## Ubuntu Server on the mini PC
 

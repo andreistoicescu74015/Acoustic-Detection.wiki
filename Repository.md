@@ -11,11 +11,11 @@ by page.
 | Page | Content | On this wiki |
 | --- | --- | --- |
 | `docs/map.md` | The map of the repository and its conventions | this page |
-| `docs/PRD.md` | Purpose, the requirements of stage 1 with their status, constraints, stage 2 | [[Requirements]] |
-| `docs/uma-8.md` | The microphone array: vendor specifications, the two firmware modes as the board reports them, the DFU interface, capsule positions, what the vendor does not document | [[Microphone array]] |
+| `docs/PRD.md` | Purpose, the requirements of stage 1 and stage 2 with their status, constraints, stage 3 | [[Requirements]] |
+| `docs/uma-8.md` | The microphone array: vendor specifications, the two firmware modes as the board reports them, the DFU interface, capsule positions, the scale from samples to sound pressure, what the vendor does not document | [[Microphone array]] |
 | `docs/minipc.md` | The mini PC: what it is, and how it is set up from zero, step by step, with the checks | [[Mini PC]] |
 | `docs/tools/minipc.md` | The tools in `tools/minipc/`: ssh configuration, key, console, files, wifi, board-dsp and board-raw, line endings | [[Tools]] |
-| `docs/web.md` | The board page: what it shows, how it works, where it lives, install and remove | [[Board page]] |
+| `docs/web.md` | The board site: its five sections, the figures it computes, how it works and streams, where it lives, install and remove | [[Board site]] |
 
 ## Every folder and file
 
@@ -36,12 +36,14 @@ by page.
 | `tools/minipc/board-dsp.sh`, `board-dsp.ps1`, `board-raw.sh`, `board-raw.ps1` | Write the DSP or the RAW firmware to the board | [[Tools]] |
 | `tools/minipc/remote/wifi.sh` | The part of the wifi tool that runs on the mini PC as root | [[Tools]] |
 | `tools/minipc/remote/flash.py` | The USB DFU client that runs on the mini PC as root | [[Tools]] |
-| `web/board.py`, `web/board.service` | The board page: the server and its systemd unit | [[Board page]] |
+| `web/board.py`, `web/board.service` | The board site: the server and its systemd unit | [[Board site]] |
+| `web/index.html`, `web/app.css`, `web/app.js`, `web/charts.js`, `web/figures.js` | The board site in the browser: the page with its notes, its style and themes, its script, the charts drawn on canvases, and the figures beside the settings | [[Board site]] |
+| `web/board.svg` | The drawing of the board with its capsules and channels, coloured by the site and shown in [[Microphone array]] | [[Board site]] |
 
 ## Not in the repository
 
-miniDSP's firmware images, DFU tools and Windows drivers, which the firmware
-tools need, are the vendor's and are not committed; [[Mini PC]], step The
+miniDSP's firmware images, which the firmware tools need, and its DFU tools
+and Windows drivers are the vendor's and are not committed; [[Mini PC]], step The
 computer that runs the tools, says where they come from and where they go.
 Passwords are not committed either: they live in `docs/private/` on the
 owner's computer.

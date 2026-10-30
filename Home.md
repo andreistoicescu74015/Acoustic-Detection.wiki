@@ -1,18 +1,23 @@
 # Acoustic Detection
 
-Academic work in acoustic detection, built on one microphone array, a
-miniDSP UMA-8 v2, plugged into one small Linux computer, a Dell OptiPlex
-3020M called the mini PC. The array gives its seven capsules as seven
-channels over USB. The mini PC records them, is reached from a laptop on the
-same WiFi network, and shows on one web page whether the array is plugged
-in. That is stage 1, and it is done. Stage 2, the sound processing, is not
-defined yet.
+Academic work in acoustic detection, whose subject is the detection of
+drones by their sound. It is built on two microphone arrays, miniDSP UMA-8
+v2 boards, plugged into one small Linux computer, a Dell OptiPlex 3020M
+called the mini PC. Each board gives its seven capsules as seven channels
+over USB. Stage 1 made the hardware and the access work: the mini PC
+records from the boards, is reached from a laptop on the same WiFi network,
+and its tools write either board's firmware. Stage 2 made the raw signal
+visible: a site on the mini PC shows what the seven capsules of each board
+hear, in the digital scale and in sound pressure, whether the two boards
+read alike, and every setting the boards offer, each explained for a reader
+new to acoustics. Both stages are done. Stage 3, telling a drone's sound
+from the rest and where it comes from, is not defined yet.
 
 | Part | Role | Reached as |
 | --- | --- | --- |
 | Laptop | Holds the repository and runs the tools | |
-| Mini PC | Records from the array and serves the board page | `minipc.local` over WiFi: ssh on port 22, http on port 80 |
-| UMA-8 | Seven microphone capsules on a 90 mm board | A USB port of the mini PC, ALSA card `SPK` |
+| Mini PC | Captures both boards and serves the board site | `minipc.local` over WiFi: ssh on port 22, http on port 80 |
+| UMA-8, two of them | Seven microphone capsules on a 90 mm board each | USB ports `3-4` and `3-6` of the mini PC, named by their socket since the boards have no serial number |
 
 ## How to read this wiki
 
@@ -24,11 +29,11 @@ doing and is written in no manual. Where the two disagree, `docs/` is right.
 
 | Page | Content |
 | --- | --- |
-| [[Requirements]] | What the project is for, the ten requirements of stage 1 with their status, the constraints, what is open |
-| [[Microphone array]] | The UMA-8 as the vendor describes it and as Linux sees it, its two firmware modes, its DFU interface, the measured positions of the capsules |
+| [[Requirements]] | What the project is for, the requirements of stages 1 and 2 with their status, the constraints, what is open |
+| [[Microphone array]] | The UMA-8 as the vendor describes it and as Linux sees it, its two firmware modes, its DFU interface, the measured positions of the capsules and their channels, the scale from samples to sound pressure |
 | [[Mini PC]] | The computer's hardware, and its setup from a bare Ubuntu install to a working machine, step by step with the checks |
-| [[Tools]] | The commands on the laptop that open the machine, move files, choose its WiFi network and write the array's firmware |
-| [[Board page]] | The web page that says whether the array is connected |
+| [[Tools]] | The commands on the laptop that open the machine, move files, choose its WiFi network and write either board's firmware |
+| [[Board site]] | The site at `http://minipc.local/`: its five sections, the figures it computes, how it works, how it is installed |
 | [[Findings]] | What the vendor documents and the Ubuntu installer do not say, learned on the hardware |
 | [[Repository]] | Every folder and file, what it is for, and the rules the repository follows |
 | [[Glossary]] | The terms used in these pages |
